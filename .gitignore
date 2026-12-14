@@ -14,3 +14,6 @@ wandb/
 
 # editor settings are per machine
 .vscode/
+
+# agent entry point, local only (AGENTS.md is the shared file)
+CLAUDE.md
