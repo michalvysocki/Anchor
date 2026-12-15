@@ -33,6 +33,6 @@ with $c_k = \partial u_k / \partial y_{t+k}$ at fixed $y_{t+k-1}$ (the code vect
 - The tolerances were chosen without data, as an admissible relative error.
 - That the measure does not invent memory where there is none is checked by a unit test (a linear model with a known answer, where an orthogonal projection gives a wrong value), not by a system with a zero true value.
 
-**Smoke run:** to be added.
+**Smoke run** (300 steps, both systems, 2026-12-15): `train.py` runs end to end in about 20 s (11 s henon, 8 s ar2) and saves the models and results with the expected shapes (10 seeds × 20 steps, 8 600 validation windows); a saved model reloaded into a fresh `TargetModels` gives identical predictions. Full training is estimated at about 18 min (henon) and 13 min (ar2).
 
 Run: to be added.
