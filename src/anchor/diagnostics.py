@@ -31,4 +31,13 @@ def memory_path(
         m_k, (B,).
     """
 
-    raise NotImplementedError
+    u_next, p = torch.func.jvp(f, (u,), (c,))
+    _, dr_p = torch.func.jvp(r, (u_next,), (p,))
+    _, dr_c_next = torch.func.jvp(r, (u_next,), (c_next,))
+
+    alpha = (dr_p / dr_c_next)[:, None]
+    p_proj = p - alpha * c_next
+
+    _, m_k = torch.func.jvp(lambda x: r(f(x)), (u_next,), (p_proj,))
+
+    return m_k
