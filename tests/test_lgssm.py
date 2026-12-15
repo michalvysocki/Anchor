@@ -6,6 +6,7 @@ from anchor import linear
 from anchor.envs.lgssm import (
     ar1,
     ar2,
+    companion_power,
     observation_autocovariance,
     observation_covariance,
     optimal_mse,
@@ -151,3 +152,19 @@ def test_without_stop_gradient_markov_fixed_point_moves():
     without = linear.fixed_point("D_nosg", 1.0, cov, 1)
     assert np.allclose(with_sg["theta"], theta)
     assert abs(without["theta"][0] - theta[0]) > 0.1
+
+
+@pytest.mark.parametrize("k", range(1, 9))
+def test_companion_power_matches_regression(k):
+    system = ar2(0.9, np.pi / 6, 1.0)
+    cov = observation_covariance(system, k + 2)
+    coefficients = np.linalg.solve(cov[:2, :2], cov[:2, -1])
+    np.testing.assert_allclose(
+        companion_power(system, k)[0], coefficients[::-1], atol=1e-8, rtol=0
+    )
+
+
+def test_companion_power_zero_and_invalid_order():
+    assert np.array_equal(companion_power(ar2(0.9, np.pi / 6, 1.0), 0), np.eye(2))
+    with pytest.raises(ValueError):
+        companion_power(ar1(0.9, 1.0), 1)

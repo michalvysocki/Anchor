@@ -33,6 +33,26 @@ def step(z: tuple[float, float], a: float = 1.4, b: float = 0.3) -> tuple[float,
     return (x_next, y_next)
 
 
+def state_jacobian(x: torch.Tensor, a: float = 1.4, b: float = 0.3) -> torch.Tensor:
+    """
+    Jacobian of the k-step map in state coordinates (x_t, x_{t-1}).
+
+    Args:
+        x (torch.Tensor): raw x_t through x_{t+k-1}, shape (B, k)
+        a (float): quadratic coefficient
+        b (float): lag coefficient
+
+    Returns:
+        torch.Tensor: float64 Jacobians of shape (B, 2, 2), identity at k = 0
+    """
+    identity = torch.eye(2, dtype=torch.float64, device=x.device)
+    current, previous = identity.expand(x.shape[0], 2, 2).unbind(1)
+    for value in x.double().unbind(1):
+        current, previous = -2 * a * value[:, None] * current + b * previous, current
+
+    return torch.stack((current, previous), dim=1)
+
+
 def rollout(z0: tuple[float, float], K: int) -> list[tuple[float, float]]:
     """
     Recursively computes a trajectory using previous step as an input

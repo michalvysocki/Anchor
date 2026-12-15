@@ -50,6 +50,15 @@ def ar2(radius: float, angle: float, kappa: float, sigma2: float = 1.0) -> ARSys
     return ARSystem(f"ar2_r{radius}_k{kappa}", phi, sigma2, kappa)
 
 
+def companion_power(system: ARSystem, k: int) -> np.ndarray:
+    """k-th power of the AR(2) companion matrix in coordinates (x_t, x_{t-1})."""
+    if len(system.phi) != 2:
+        raise ValueError("Expected an AR(2) system")
+    companion = np.array([system.phi, (1, 0)], dtype=np.float64)
+
+    return np.linalg.matrix_power(companion, k)
+
+
 def state_autocovariance(system: ARSystem, n_lags: int) -> np.ndarray:
     """gamma_x(0..n_lags-1) of the stationary state."""
     phi, sigma2 = system.phi, system.sigma2
