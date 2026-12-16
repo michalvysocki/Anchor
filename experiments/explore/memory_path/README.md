@@ -35,4 +35,12 @@ with $c_k = \partial u_k / \partial y_{t+k}$ at fixed $y_{t+k-1}$ (the code vect
 
 **Smoke run** (300 steps, both systems, 2026-12-15): `train.py` runs end to end in about 20 s (11 s henon, 8 s ar2) and saves the models and results with the expected shapes (10 seeds × 20 steps, 8 600 validation windows); a saved model reloaded into a fresh `TargetModels` gives identical predictions. Full training is estimated at about 18 min (henon) and 13 min (ar2).
 
+**Training** (2026-12-15, commit 87ed5c6, Mac CPU, both systems in parallel with 2 threads each): about 20 min per system; reloaded models reproduce the stored validation MSE exactly.
+
+## Deviation (2026-12-16): reference of the ar2 MSE condition
+
+Decided after the training MSE was seen and before $m_k$ was measured. Under the condition above, ar2 counted only k = 0: the rollout MSE exceeded the analytic optimum by 0.028–0.048 from k = 3 on, in every seed. On the same 8 600 validation windows, the true predictor $E[y_{t+k} \mid y_t, y_{t-1}] = a_k^\top s_t$ ($a_k$ the first row of the k-th companion power) has an MSE 0.03–0.04 above the analytic optimum (sample variance of y 1.028), and the models are within 0.001–0.006 of it up to k = 10. The condition therefore compared a sample MSE with a population value and its tolerance was smaller than the sampling error. Descriptive check, not in the verdict: the effective rollout coefficients of the models stay within 0.04 of $\varphi_2 = -0.81$ up to step 8.
+
+New condition for ar2: the rollout MSE at $k+1$ and $k+2$ is at most 0.02 above the MSE of the true predictor on the same validation windows. The tolerance, the henon condition, the steps, the tolerances of $m_k$ and the refutation rule are unchanged. The condition of the original design is also reported.
+
 Run: to be added.
