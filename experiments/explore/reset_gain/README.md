@@ -45,6 +45,8 @@ Not pre-registered and not part of e03; it imports the code of e03 and of the ea
 - Validation uses e03's validation trajectories, on which the earlier pilots that shaped the hypothesis were measured; the models here are new (new seeds and, for henon, new training trajectories; for ar2 new data).
 - The thresholds were chosen without data on the scale of Z; the relative main threshold takes its scale from $Z_\text{C}$ inside the horizon, a different quantity from the one tested.
 
+**Supplement (2026-12-17, before any code of the measure): no solution for $y^*$.** If $r(u_k)$ lies outside the values of $r \circ \varphi$ on the grid, $y^*$ is the grid point with the nearest read, $\arg\min_y |r(\varphi(y)) - r(u_k)|$; the reset then also shifts the current read. The share of such windows and the size of the read shift are reported; these windows stay in the verdict, since excluding them would drop the most novel states, where the hypothesis lies. The grid for $y^*$ spans ±6 standard deviations of y.
+
 **Gate run:** to be added.
 
 **Run:** to be added.

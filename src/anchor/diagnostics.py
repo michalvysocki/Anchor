@@ -41,3 +41,35 @@ def memory_path(
     _, m_k = torch.func.jvp(lambda x: r(f(x)), (u_next,), (p_proj,))
 
     return m_k
+
+
+def reset_gain(f, r, phi, u, y, j, y_grid) -> dict:
+    """
+    Reset gain at step k per window (pilot experiments/explore/reset_gain,
+    README "Measure"): the rollout from u_k against the rollout from the
+    reference state phi(y*) on the encoder curve, read as u_k,
+    r(phi(y*)) = r(u_k). With several solutions on the grid, the one with
+    phi(y*) nearest to u_k; with none, the grid point with the nearest read
+    (the reset then also shifts the current read).
+
+        Z = MSE_reset - MSE_rollout = alignment + size,
+        alignment = -2 E[Delta e_reset],  size = -E[Delta^2],
+
+    with Delta = r(f^j(u_k)) - r(f^j(phi(y*))) and e_reset = r(f^j(phi(y*))) - y.
+
+    Args:
+        f: dynamics, (B, D) -> (B, D).
+        r: decoder, (B, D) -> (B,).
+        phi: encoder of one observation, (B,) -> (B, D).
+        u: rollout state u_k, (B, D).
+        y: observations y_{t+k+j}, (B,).
+        j: steps after the reset, j >= 1.
+        y_grid: sorted grid of candidate y*, (G,).
+
+    Returns:
+        dict with "z", "alignment", "size" (scalars); "contribution"
+        (e_reset^2 - e_rollout^2), "read_shift" (r(phi(y*)) - r(u_k)),
+        "several_roots", "no_root" (B,); "remainder" u_k - phi(y*) (B, D).
+    """
+
+    raise NotImplementedError
