@@ -43,4 +43,24 @@ Decided after the training MSE was seen and before $m_k$ was measured. Under the
 
 New condition for ar2: the rollout MSE at $k+1$ and $k+2$ is at most 0.02 above the MSE of the true predictor on the same validation windows. The tolerance, the henon condition, the steps, the tolerances of $m_k$ and the refutation rule are unchanged. The condition of the original design is also reported.
 
-Run: to be added.
+**Run:** not performed; see "Closing (2026-12-17)".
+
+## Closing (2026-12-17): the measure is not identifiable at L = 2
+
+Decided before the full measurement was run; no verdict is given.
+
+**Reduction.** At L = 2 every rollout state $u_k$ is a function of $s_0 = (y_t, y_{t-1})$, so every vector in $m_k$ is tangent to a two-dimensional surface with basis $D_k = \partial u_k / \partial s_0$. With $J_f D_k = D_{k+1}$, $\nabla r(u_j)^\top D_j = G_j = \partial \hat y_{t+j} / \partial s_0$ and $g_{k+1}^\top D_{k+1} = G_{k+2}$, any code vectors $c_k = D_k A_k^{-1} e_1$ give
+
+$$m_k = G_{k+2} A_k^{-1} e_1 - \frac{(G_{k+2} A_{k+1}^{-1} e_1)(G_{k+1} A_k^{-1} e_1)}{G_{k+1} A_{k+1}^{-1} e_1}.$$
+
+The latent geometry, the oblique projection included, cancels. With the exact code vectors ($A_k = \partial s_k / \partial s_0$), $m_k$ equals the true memory coefficient whenever the $G_j$ are the first rows of the true Jacobians. With code vectors defined by the model ($A_k = [G_k; G_{k-1}]$), $m_k = \beta$, the memory coefficient of the rollout in prediction space ($G_{k+2} = \alpha G_{k+1} + \beta G_k$). The pilot therefore tests whether the models learned the sensitivities of their predictions, not the measure.
+
+**Checks** (float64). On an untrained random nonlinear model (16-dimensional latent, 50 windows, k = 0..5): $J_f D_k = D_{k+1}$ exactly, the formula above to $4 \cdot 10^{-13}$, $m_k = \beta$ to $6 \cdot 10^{-11}$. On the trained models (200 validation windows): the formula to $5 \cdot 10^{-14}$ (ar2) and $4 \cdot 10^{-9}$ relative (henon), $m_k = \beta$ to $5 \cdot 10^{-15}$ (ar2) and $6 \cdot 10^{-8}$ (henon).
+
+**Consequence for L = 1.** The rollout states lie on a curve. For any code vector tangent to it, $J_f c_k$ is parallel to $c_{k+1}$, which $P_{k+1}$ removes, so $m_k = 0$ identically (checked on a random model: $|m_k| \le 6 \cdot 10^{-15}$). The measure at L = 1 needs code directions off the curve of the encoder; their definition comes before step (ii).
+
+**Exact $c_k$ on henon.** The check $\nabla r(u_k)^\top c_k \approx 1$ failed from k = 2 on (0.90, 1.09, 1.08, −23.9, 32.8, 46.5 for k = 2..7). The models' sensitivities $G_k$ are within 2–6% of the truth, and the inversion of $\partial s_k / \partial s_0$ (median condition number $1.2 \cdot 10^2$ at k = 2, $7 \cdot 10^4$ at k = 5) amplifies that error. On ar2 the check held (0.89–1.03).
+
+**Disclosure.** A smoke run of `measure.py` on 200 validation windows computed and printed $m_k$ and the verdict lines for both systems before the henon check failure was diagnosed; these numbers were seen. They are not a result (200 windows; for henon, failed $c_k$ check) and are kept in `results/measure_smoke.json`.
+
+**Next.** The validation of $m_k$ moves to a model with memory planted off the encoder curve, once the definition of the code directions exists.
