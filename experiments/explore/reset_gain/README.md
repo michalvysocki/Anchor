@@ -47,6 +47,10 @@ Not pre-registered and not part of e03; it imports the code of e03 and of the ea
 
 **Supplement (2026-12-17, before any code of the measure): no solution for $y^*$.** If $r(u_k)$ lies outside the values of $r \circ \varphi$ on the grid, $y^*$ is the grid point with the nearest read, $\arg\min_y |r(\varphi(y)) - r(u_k)|$; the reset then also shifts the current read. The share of such windows and the size of the read shift are reported; these windows stay in the verdict, since excluding them would drop the most novel states, where the hypothesis lies. The grid for $y^*$ spans ±6 standard deviations of y.
 
+## Training (2026-12-17)
+
+`train.py` (commit 2d26b0f), 8 jobs, 30 000 steps, Mac CPU (4 threads), 10–15 min per job; Hénon jobs in one run, AR(2) jobs in a resumed run after an interruption (same machine and commit; finished jobs skipped). All jobs passed the save-and-reload check. Validation MSE over k ≤ K, mean over seeds (worst seed): Hénon C 0.275 (0.277) at K = 4, 0.362 (0.365) at K = 6; Hénon CL 0.303 (0.328), 0.497 (0.927, seed 403); AR(2) C 0.745 (0.752), 0.754 (0.762); AR(2) CL 0.830 (0.918), 0.885 (1.095, seed 405). The large CL training losses on AR(2) (up to ~1 250) come from the latent scale: the one-step latent error is close to $(1 - \rho_1^2)$ times the mean squared latent, the unpredictable part of $y_{t+1}$ at L = 1; the observation read at k = 1 matches C. All seeds enter the measurement (no exclusion rule).
+
 ## Gate design (2026-12-17, before the first gate run)
 
 - All three models share the latent $(m_1, m_2, w, c)$: the conditional mean $m$, the coordinate $w$ not read by r, and a clock $c$ (0 on the encoder curve, +1 per step), which a stationary f needs to act from step K on. Base: $w = 0$ throughout. Null: $f'(u) = \varphi(\rho_1 r(u))$, which also resets the clock.
