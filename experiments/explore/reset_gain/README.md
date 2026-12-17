@@ -47,6 +47,22 @@ Not pre-registered and not part of e03; it imports the code of e03 and of the ea
 
 **Supplement (2026-12-17, before any code of the measure): no solution for $y^*$.** If $r(u_k)$ lies outside the values of $r \circ \varphi$ on the grid, $y^*$ is the grid point with the nearest read, $\arg\min_y |r(\varphi(y)) - r(u_k)|$; the reset then also shifts the current read. The share of such windows and the size of the read shift are reported; these windows stay in the verdict, since excluding them would drop the most novel states, where the hypothesis lies. The grid for $y^*$ spans ±6 standard deviations of y.
 
-**Gate run:** to be added.
+## Gate design (2026-12-17, before the first gate run)
+
+- All three models share the latent $(m_1, m_2, w, c)$: the conditional mean $m$, the coordinate $w$ not read by r, and a clock $c$ (0 on the encoder curve, +1 per step), which a stationary f needs to act from step K on. Base: $w = 0$ throughout. Null: $f'(u) = \varphi(\rho_1 r(u))$, which also resets the clock.
+- The formula $Z_K = Z_K^\text{base} - E[w^2]$ of the harmful model is exact (in the population) at $k = K$ only; for $k > K$ the written $w$ already sits in the belief. The oracle of criterion 1 is therefore the explicit computation from each model on the same windows, not a closed form.
+- S for $\nu_k$: 20 000 training states, equally from each $j < K$, drawn with a fixed generator from the training draw of seed 400; the same rule is used in the measurement.
+
+## Gate runs (2026-12-17)
+
+`gate.py`; K = 4 and 6; 11 400 (K = 4) and 11 000 (K = 6) validation windows; results in `results/gate.json` (run 1), `results/gate_run2.json` (run 2), `results/gate_run3.json` (run 3). In all three runs the measurement code passed criteria 1 and 4 (code against oracle within $8 \cdot 10^{-16}$ where the oracle applied the same reference rule; $Z_0 = 0$), the null model gave $Z = 0$ at every k, the base model $Z > 0$ (0.044, 0.107, 0.117, 0.073, 0.021 for k = 1..5 at K = 4; 0.046, 0.110, 0.119, 0.073, 0.021 on the windows of K = 6), and $Z$ was invariant under h within $3 \cdot 10^{-16}$. The failures were in the construction of the harmful model and of the novelty check:
+
+- **Run 1 (failed).** $w = m_1$ written at every step from K on fed back into the belief and grew (Z down to −4.7 at K = 6), pushing reads outside the grid, where the code applied the no-solution rule and the oracle did not (difference $3 \cdot 10^{-4}$); for $k > K$ the reset inherits the contaminated read, so the sign of Z is not determined (Z = +0.068 at K = 4, k = 5). The clock dominated $\nu_k$ (values in the thousands in both models), and the paired difference at K = 4, k = 5 was negative.
+- **Deviation after run 1:** $w$ is written once, at $c = K - 1$; criteria 2 (harmful) and 3 are taken at $k = K$ only, where the formula is exact; $\nu_k$ in the gate is computed without the clock coordinate (a device of the hand-built models, absent in trained ones); the oracle applies the no-solution rule (nearest end of the grid).
+- **Run 2 (failed).** At K = 4 the harmful model gave $Z_K = +0.054$ (formula 0.055): $w = m_1$ at step K − 1 has $E[w^2] \approx 0.018$, below the helpful memory $Z^\text{base}_K = 0.073$. The margin $E[w^2] \approx 1.6$ stated when the design was proposed was wrong (a sensitivity coefficient was taken for the variance of $m_1$). K = 6 passed.
+- **Deviation after run 2:** $w = m_1 / \mathrm{sd}(m_1 \text{ at step } K-1)$, the standard deviation known analytically, so $E[w^2] = \mathrm{Var}(y)$: planted novelty of the size of the signal.
+- **Run 3 (passed, both K).** Criterion 1: $\le 8 \cdot 10^{-16}$. Criterion 2: base Z > 0 for $k \ge 1$, null $|Z| \le 10^{-8}$, harmful $Z_K$ = −0.946 (K = 4; formula −0.937) and −0.999 (K = 6; formula −1.011). Criterion 3: median paired difference of $\nu_K$, harmful − base, 2 075 (K = 4) and 2 479 (K = 6). Criterion 4: $Z_0 = 0$. No-solution windows: none, except 0.2% at K = 6, k = 8 in the harmful model.
+- Descriptive: in the base model $\nu_k$ jumps at $k = K$ for K = 4 (median 655), as expected for exact dynamics on a new line of states, but not for K = 6 (median 1.5), where the states at k = 6 lie close to lines already in S; the toy S is far denser than in trained models, so these values say nothing about the scale of $\nu_k$ in the run.
+- The metadata of run 3 record `git_dirty: true`, since `gate.py` was not yet committed; the committed `gate.py` is the code of run 3.
 
 **Run:** to be added.
