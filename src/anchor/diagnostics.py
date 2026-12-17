@@ -146,3 +146,31 @@ def reset_gain(f, r, phi, u, y, j, y_grid) -> dict:
         "several_roots": several_roots,
         "no_root": no_root,
     }
+
+
+@torch.no_grad()
+def novelty(u: torch.Tensor, states: torch.Tensor) -> torch.Tensor:
+    """
+    Novelty ν_k per window (experiments/explore/reset_gain/README.md):
+    Euclidean distance to the nearest neighbour in S, divided by the median
+    distance from each point in S to its nearest other point in S.
+
+    Args:
+        u: query states u_k, (B, D).
+        states: reference set S, (N, D), N >= 2.
+
+    Returns:
+        ν_k, (B,).
+    """
+
+    chunk_size = 2048
+    nearest = []
+    for start in range(0, len(states), chunk_size):
+        distances = torch.cdist(states[start : start + chunk_size], states)
+        distances.diagonal(offset=start).fill_(torch.inf)
+        nearest.append(distances.amin(dim=1))
+        del distances
+
+    scale = torch.cat(nearest).median()
+    queries = [torch.cdist(rows, states).amin(dim=1) for rows in u.split(chunk_size)]
+    return torch.cat(queries) / scale

@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import torch
 
-from anchor.diagnostics import memory_path, reset_gain
+from anchor.diagnostics import memory_path, novelty, reset_gain
 from anchor.envs.lgssm import ar2, observation_autocovariance, sample_observations
 
 # AR(2) of e02 and the memory_path pilot (radius 0.9, angle pi/6), and a
@@ -238,3 +238,30 @@ def test_reset_gain_reference_rules():
     )
     assert abs(out["read_shift"][0].item()) < 1e-10
     assert abs(out["read_shift"][1].item() - 0.2) < 1e-10
+
+
+def test_novelty_on_line():
+    states = torch.tensor([[i, 0] for i in range(10)], dtype=torch.float64)
+    u = torch.tensor([[2.5, 0], [0, 3], [4, 0]], dtype=torch.float64)
+    expected = torch.tensor([0.5, 3, 0], dtype=torch.float64)
+    torch.testing.assert_close(novelty(u, states), expected, atol=1e-12, rtol=0)
+
+
+def test_novelty_scale_invariance():
+    g = torch.Generator().manual_seed(1)
+    states = torch.randn(100, 16, generator=g, dtype=torch.float64)
+    u = torch.randn(30, 16, generator=g, dtype=torch.float64)
+    torch.testing.assert_close(
+        novelty(7 * u, 7 * states), novelty(u, states), rtol=1e-12, atol=0
+    )
+
+
+def test_novelty_chunks_match_brute_force():
+    g = torch.Generator().manual_seed(0)
+    states = torch.randn(5000, 16, generator=g, dtype=torch.float64)
+    u = torch.randn(300, 16, generator=g, dtype=torch.float64)
+    distances = torch.cdist(torch.cat((states, u)), states)
+    distances.fill_diagonal_(torch.inf)
+    nearest = distances.amin(dim=1)
+    expected = nearest[5000:] / nearest[:5000].median()
+    torch.testing.assert_close(novelty(u, states), expected, rtol=1e-12, atol=0)
