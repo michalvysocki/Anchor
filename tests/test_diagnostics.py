@@ -238,6 +238,8 @@ def test_reset_gain_reference_rules():
     )
     assert abs(out["read_shift"][0].item()) < 1e-10
     assert abs(out["read_shift"][1].item() - 0.2) < 1e-10
+    assert abs(out["y_star"][0].item() - 1.0) < 1e-10
+    assert abs(out["y_star"][1].item()) < 1e-10
 
 
 def test_novelty_on_line():

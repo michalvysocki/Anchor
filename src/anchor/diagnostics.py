@@ -69,7 +69,7 @@ def reset_gain(f, r, phi, u, y, j, y_grid) -> dict:
     Returns:
         dict with "z", "alignment", "size" (scalars); "contribution"
         (e_reset^2 - e_rollout^2), "read_shift" (r(phi(y*)) - r(u_k)),
-        "several_roots", "no_root" (B,); "remainder" u_k - phi(y*) (B, D).
+        "several_roots", "no_root", "y_star" (B,); "remainder" u_k - phi(y*) (B, D).
     """
 
     v = r(u)
@@ -145,6 +145,7 @@ def reset_gain(f, r, phi, u, y, j, y_grid) -> dict:
         "read_shift": read_shift,
         "several_roots": several_roots,
         "no_root": no_root,
+        "y_star": y_star,
     }
 
 
