@@ -72,4 +72,77 @@ def reset_gain(f, r, phi, u, y, j, y_grid) -> dict:
         "several_roots", "no_root" (B,); "remainder" u_k - phi(y*) (B, D).
     """
 
-    raise NotImplementedError
+    v = r(u)
+    g = r(phi(y_grid))
+    d = g[None, :] - v[:, None]
+
+    left = d[:, :-1]
+    right = d[:, 1:]
+    mask = (left == 0) | (left * right < 0)
+
+    last_is_root = d[:, -1] == 0
+    root_count = mask.sum(dim=1) + last_is_root.long()
+    several_roots = root_count > 1
+    no_root = root_count == 0
+    b_idx, i_idx = mask.nonzero(as_tuple=True)
+    lo = y_grid[i_idx]
+    hi = y_grid[i_idx + 1]
+    d_lo = left[b_idx, i_idx]
+    hi = torch.where(d_lo == 0, lo, hi)
+
+    for _ in range(55):
+        mid = (lo + hi) / 2
+        d_mid = r(phi(mid)) - v[b_idx]
+        go_right = d_lo * d_mid > 0
+
+        lo = torch.where(go_right, mid, lo)
+        d_lo = torch.where(go_right, d_mid, d_lo)
+        hi = torch.where(go_right, hi, mid)
+
+    roots = (lo + hi) / 2
+    candidates = roots.new_zeros(left.shape)
+    candidates[b_idx, i_idx] = roots
+    last_y = y_grid[-1].expand(u.shape[0], 1)
+    candidates = torch.cat((candidates, last_y), dim=1)
+    valid = torch.cat((mask, last_is_root[:, None]), dim=1)
+    dist_sq = u.new_full(valid.shape, torch.inf)
+    dist_sq[b_idx, i_idx] = (phi(roots) - u[b_idx]).square().sum(dim=-1)
+    last_states = phi(last_y[last_is_root, 0])
+    dist_sq[last_is_root, -1] = (last_states - u[last_is_root]).square().sum(dim=-1)
+    dist_sq = dist_sq.masked_fill(~valid, torch.inf)
+    best_idx = dist_sq.argmin(dim=1)
+    best_root = candidates.gather(1, best_idx[:, None]).squeeze(1)
+    fallback = y_grid[d.abs().argmin(dim=1)]
+    y_star = torch.where(no_root, fallback, best_root)
+
+    ref = phi(y_star)
+    remainder = u - ref
+    read_shift = r(ref) - v
+
+    roll_state = u
+    reset_state = ref
+    for _ in range(j):
+        roll_state = f(roll_state)
+        reset_state = f(reset_state)
+
+    roll = r(roll_state)
+    reset = r(reset_state)
+    delta = roll - reset
+    e_reset = reset - y
+    e_roll = roll - y
+
+    contribution = e_reset.square() - e_roll.square()
+    z = contribution.mean()
+    alignment = -2 * (delta * e_reset).mean()
+    size = -delta.square().mean()
+
+    return {
+        "z": z,
+        "alignment": alignment,
+        "size": size,
+        "contribution": contribution,
+        "remainder": remainder,
+        "read_shift": read_shift,
+        "several_roots": several_roots,
+        "no_root": no_root,
+    }
