@@ -250,7 +250,12 @@ def verdict(K, zc, zcl, nuc, nucl, rho):
     )
     rho = torch.tensor(rho)
     link_pass = int((rho < 0).sum()) >= MIN_SEEDS and rho.median().item() <= RHO_MAX
+    levels = {
+        "harm": bool(main_pass),  # C-specific harm beyond K (main with auxiliary)
+        "explained_by_novelty": bool(main_pass and nu_pass and link_pass),
+    }
     return {
+        "levels": levels,
         "main": {
             "contrast_seed": contrast.tolist(),
             "positive_seeds": int((contrast > 0).sum()),
@@ -339,14 +344,19 @@ def main():
                 _, v = train.data(system)
                 v = v.double()[: N_SMOKE if SMOKE else None]
                 desc["z_optimal_predictor"] = optimal_reference(v, K, grids[name])
+            # first k with median D_k over seeds >= REL_MAIN x median mean Z_C inside
+            # (README "Clarification"), descriptive
+            bar = result["verdict"][f"{name}_K{K}"]["main"]["bar"]
+            med = (zcl - zc).median(0).values
+            hits = [k for k in range(1, len(med)) if med[k].item() >= bar]
+            desc["first_k_d_above_bar"] = hits[0] if hits else None
             result["descriptive"][f"{name}_K{K}"] = desc
     v_ = result["verdict"]
-    result["main_test_K4"] = all(
-        v_[f"{n}_K4"]["main"]["pass"] for n, _ in train.SYSTEMS
-    )
-    result["replication_K6"] = all(
-        v_[f"{n}_K6"]["main"]["pass"] for n, _ in train.SYSTEMS
-    )
+    for label, K in (("main_test_K4", 4), ("replication_K6", 6)):
+        result[label] = {
+            level: all(v_[f"{n}_K{K}"]["levels"][level] for n, _ in train.SYSTEMS)
+            for level in ("harm", "explained_by_novelty")
+        }
     result["meta"] = {
         **git_state(),
         **environment("cpu"),

@@ -54,6 +54,12 @@ Not pre-registered and not part of e03; it imports the code of e03 and of the ea
 - **Shape of $r \circ \varphi$** (seeds 400–409, 0.5–99.5% range of the training y; no Z computed): close to the identity, as the shared one-step term ties $u_1$ to $\varphi(y_{t+1})$ and $r(u_1)$ to $y_{t+1}$; median correlation with y 0.98–1.00 except Hénon CL K = 6 (0.88, range of $r \circ \varphi$ compressed, e.g. [−1.51, 0.70] for seed 400 against data in [−2.13, 1.41]); local extrema per seed: AR(2) C 0–1, AR(2) CL 0–10, Hénon C 3–13, Hénon CL 1–17. Several solutions are therefore mostly close to each other (small ripples around the identity), not far folds of the curve.
 - **Added, descriptive only (the verdict is unchanged):** (1) per k the mean of $|y^* - r(u_k)|$, the distance of the reference observation from the current prediction; (2) Z over the windows with exactly one solution, with their share.
 
+## Clarification (2026-12-17, before any result)
+
+Two points of the design left open, settled while writing `measure.py` and before any Z for $k \ge 1$ was seen:
+- **Verdict in two levels**, per system and K, the same for the replication: (i) **harm**: C-specific harm beyond K, the main threshold together with the auxiliary one; (ii) **explained by novelty**: (i) and the novelty and link thresholds. The main test passes a level if it passes at K = 4 on both systems.
+- **First k with $D_k$ above a threshold** (descriptive): the first $k \ge 1$ at which the median of $D_k$ over seeds reaches $0.25 \times$ the median over seeds of the mean of $Z_\text{C}$ over $k = 1..K-1$, the scale of the main threshold.
+
 ## Training (2026-12-17)
 
 `train.py` (commit 2d26b0f), 8 jobs, 30 000 steps, Mac CPU (4 threads), 10–15 min per job; Hénon jobs in one run, AR(2) jobs in a resumed run after an interruption (same machine and commit; finished jobs skipped). All jobs passed the save-and-reload check. Validation MSE over k ≤ K, mean over seeds (worst seed): Hénon C 0.275 (0.277) at K = 4, 0.362 (0.365) at K = 6; Hénon CL 0.303 (0.328), 0.497 (0.927, seed 403); AR(2) C 0.745 (0.752), 0.754 (0.762); AR(2) CL 0.830 (0.918), 0.885 (1.095, seed 405). The large CL training losses on AR(2) (up to ~1 250) come from the latent scale: the one-step latent error is close to $(1 - \rho_1^2)$ times the mean squared latent, the unpredictable part of $y_{t+1}$ at L = 1; the observation read at k = 1 matches C. All seeds enter the measurement (no exclusion rule).
