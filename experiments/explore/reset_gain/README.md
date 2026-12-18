@@ -88,4 +88,29 @@ Two points of the design left open, settled while writing `measure.py` and befor
 - Descriptive: in the base model $\nu_k$ jumps at $k = K$ for K = 4 (median 655), as expected for exact dynamics on a new line of states, but not for K = 6 (median 1.5), where the states at k = 6 lie close to lines already in S; the toy S is far denser than in trained models, so these values say nothing about the scale of $\nu_k$ in the run.
 - The metadata of run 3 record `git_dirty: true`, since `gate.py` was not yet committed; the committed `gate.py` is the code of run 3.
 
-**Run:** to be added.
+## Measurement run 2 (2026-12-18): results
+
+`measure.py` at commit 4e11f06 (clean), Mac CPU under `caffeinate -i`, 2510 s; 8 jobs × 10 seeds × 8800 validation windows; `results/measure.json`. Correctness checks: (a) per-seed maps equal to the ensemble (difference 0); (b) max $|Z_0| = 5.4 \cdot 10^{-14}$; (c) gate base model reproduced exactly.
+
+**Verdict:** no level passes. Main test (K = 4, both systems): harm no, explained by novelty no. Replication (K = 6): harm no, explained by novelty no.
+
+| system, K | main: contrast > 0 / median / bar | auxiliary | novelty: > 0 / median | link: < 0 / median |
+|---|---|---|---|---|
+| Hénon, 4 | 7/10 / 0.077 / 0.062 (fail) | 10/10 (pass) | 10/10 / 247 (pass) | 8/10 / −0.066 (fail) |
+| AR(2), 4 | 0/10 / −0.179 / 0.016 (fail) | 10/10 (pass) | 10/10 / 630 (pass) | 0/10 / +0.170 (fail) |
+| Hénon, 6 | 6/10 / 0.073 / 0.149 (fail) | 10/10 (pass) | 10/10 / 336 (pass) | 7/10 / −0.083 (fail) |
+| AR(2), 6 | 1/10 / −0.096 / 0.020 (fail) | 10/10 (pass) | 9/10 / 288 (pass) | 8/10 / −0.033 (fail) |
+
+Mean $Z_{k,1}$ over seeds, k = 0..K+2 (95% bootstrap intervals over seeds in `measure.json`):
+- Hénon K = 4: C 0, 0.128, 0.210, 0.482, 0.288, 0.332, 0.493; CL 0, 0.199, 0.212, 0.420, 0.492, 0.374, 0.445; D 0, 0.071, 0.002, −0.062, 0.204, 0.042, −0.048.
+- AR(2) K = 4: C 0, 0.015, 0.069, 0.112, 0.101, 0.018, −0.116; CL 0, −0.012, 0.133, 0.467, −0.276, 0.096, 0.058; optimal predictor 0, 0.046, 0.112, 0.123, 0.077, 0.022, 0.000.
+- Hénon K = 6: C 0, 0.260, 0.470, 0.736, 1.075, 1.054, 0.634, 0.514, 0.388; CL 0, 0.204, 0.262, 0.335, 0.385, 0.319, 0.400, 0.378, 0.439.
+- AR(2) K = 6: C 0, 0.032, 0.091, 0.121, 0.114, 0.056, −0.016, −0.081, −0.127; CL 0, 0.223, 0.701, 0.848, 0.441, 0.056, 0.207, 0.336, 0.349; optimal predictor as for K = 4, then 0.013, 0.034.
+
+Descriptive:
+- Median $\nu_k$ about 0.5–2 for $k < K$ in both variants; from $k = K$ in the hundreds, C 285–1275, CL 58–323.
+- First k with median $D_k$ at or above the bar: Hénon K = 4: 4; AR(2) K = 4: 2; Hénon K = 6: none; AR(2) K = 6: 1.
+- Windows with several solutions (mean over seeds, range over k): AR(2) C 0–6%, AR(2) CL 7–47%, Hénon C 27–73%, Hénon CL 63–93%; without a solution at most 8%. The median Z over single-solution windows is undefined for Hénon K = 6 (some seeds have no such window at some k).
+- The phenomenon in these models (validation MSE of `train.py`, k = 1..10): C has lower MSE than CL for k = 2..K in 10/10 seeds on both systems; beyond K, C has higher MSE than CL on Hénon from k = K + 1 (K = 4: in 10, 10, 9, 9, 8, 8 of 10 seeds for k = 5..10; K = 6: 10/10 for k = 7..10), on AR(2) from k = 8–9 (K = 4: 7, 10, 10 of 10 for k = 8..10; K = 6: 8, 9, 10 of 10). The median MSE of C beyond K exceeds Var(y) (Hénon up to 1.36 at K = 4 and 1.61 at K = 6; AR(2) up to 1.86), that of CL stays near it (up to 1.24 and 1.18).
+
+**Reading:** to be added (first reading not yet done).
