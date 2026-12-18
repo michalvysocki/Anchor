@@ -76,44 +76,68 @@ def reset_gain(f, r, phi, u, y, j, y_grid) -> dict:
     g = r(phi(y_grid))
     d = g[None, :] - v[:, None]
 
+    B = u.shape[0]
     left = d[:, :-1]
     right = d[:, 1:]
     mask = (left == 0) | (left * right < 0)
 
-    last_is_root = d[:, -1] == 0
-    root_count = mask.sum(dim=1) + last_is_root.long()
+    # intervals that hold one root each: cells with a sign change (or a zero at
+    # their left end), and the last grid point if it is a root
+    b_idx, i_idx = mask.nonzero(as_tuple=True)
+    lo, hi = y_grid[i_idx], y_grid[i_idx + 1]
+    hi = torch.where(left[b_idx, i_idx] == 0, lo, hi)
+    b_last = (d[:, -1] == 0).nonzero()[:, 0]
+    lo = torch.cat((lo, y_grid[-1].expand(len(b_last))))
+    hi = torch.cat((hi, y_grid[-1].expand(len(b_last))))
+    owner = torch.cat((b_idx, b_last))
+
+    # pairs of roots inside one cell: a local minimum of |d| at an interior grid
+    # point with no sign change around it marks an extremum of r o phi near the
+    # read; find the extremum by golden section, and if d changes sign there,
+    # each side holds one root
+    mid = d[:, 1:-1]
+    same = (d[:, :-2] * mid > 0) & (mid * d[:, 2:] > 0)
+    dip = (mid.abs() <= d[:, :-2].abs()) & (mid.abs() < d[:, 2:].abs())
+    b_t, i_t = (same & dip).nonzero(as_tuple=True)
+    sign = mid[b_t, i_t].sign()
+    a, c = y_grid[i_t], y_grid[i_t + 2]
+    ratio = (5**0.5 - 1) / 2
+    for _ in range(80):
+        x1, x2 = c - ratio * (c - a), a + ratio * (c - a)
+        h1 = sign * (r(phi(x1)) - v[b_t])
+        h2 = sign * (r(phi(x2)) - v[b_t])
+        a = torch.where(h1 < h2, a, x1)
+        c = torch.where(h1 < h2, x2, c)
+    y_e = (a + c) / 2
+    crossed = sign * (r(phi(y_e)) - v[b_t]) <= 0
+    b_t, i_t, y_e = b_t[crossed], i_t[crossed], y_e[crossed]
+    lo = torch.cat((lo, y_grid[i_t], y_e))
+    hi = torch.cat((hi, y_e, y_grid[i_t + 2]))
+    owner = torch.cat((owner, b_t, b_t))
+
+    # bisection on every interval
+    d_lo = r(phi(lo)) - v[owner]
+    for _ in range(55):
+        mid_y = (lo + hi) / 2
+        d_mid = r(phi(mid_y)) - v[owner]
+        go_right = d_lo * d_mid > 0
+        lo = torch.where(go_right, mid_y, lo)
+        d_lo = torch.where(go_right, d_mid, d_lo)
+        hi = torch.where(go_right, hi, mid_y)
+    roots = (lo + hi) / 2
+
+    root_count = torch.bincount(owner, minlength=B)
     several_roots = root_count > 1
     no_root = root_count == 0
-    b_idx, i_idx = mask.nonzero(as_tuple=True)
-    lo = y_grid[i_idx]
-    hi = y_grid[i_idx + 1]
-    d_lo = left[b_idx, i_idx]
-    hi = torch.where(d_lo == 0, lo, hi)
 
-    for _ in range(55):
-        mid = (lo + hi) / 2
-        d_mid = r(phi(mid)) - v[b_idx]
-        go_right = d_lo * d_mid > 0
-
-        lo = torch.where(go_right, mid, lo)
-        d_lo = torch.where(go_right, d_mid, d_lo)
-        hi = torch.where(go_right, hi, mid)
-
-    roots = (lo + hi) / 2
-    candidates = roots.new_zeros(left.shape)
-    candidates[b_idx, i_idx] = roots
-    last_y = y_grid[-1].expand(u.shape[0], 1)
-    candidates = torch.cat((candidates, last_y), dim=1)
-    valid = torch.cat((mask, last_is_root[:, None]), dim=1)
-    dist_sq = u.new_full(valid.shape, torch.inf)
-    dist_sq[b_idx, i_idx] = (phi(roots) - u[b_idx]).square().sum(dim=-1)
-    last_states = phi(last_y[last_is_root, 0])
-    dist_sq[last_is_root, -1] = (last_states - u[last_is_root]).square().sum(dim=-1)
-    dist_sq = dist_sq.masked_fill(~valid, torch.inf)
-    best_idx = dist_sq.argmin(dim=1)
-    best_root = candidates.gather(1, best_idx[:, None]).squeeze(1)
-    fallback = y_grid[d.abs().argmin(dim=1)]
-    y_star = torch.where(no_root, fallback, best_root)
+    # nearest root to u per window; the grid point with the nearest read if none
+    dist = (phi(roots) - u[owner]).square().sum(dim=-1)
+    order = torch.argsort(dist, stable=True)
+    order = order[torch.argsort(owner[order], stable=True)]
+    first = torch.ones(len(order), dtype=torch.bool)
+    first[1:] = owner[order][1:] != owner[order][:-1]
+    y_star = y_grid[d.abs().argmin(dim=1)].clone()
+    y_star[owner[order][first]] = roots[order][first]
 
     ref = phi(y_star)
     remainder = u - ref

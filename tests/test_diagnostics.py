@@ -242,6 +242,31 @@ def test_reset_gain_reference_rules():
     assert abs(out["y_star"][1].item()) < 1e-10
 
 
+def test_reset_gain_finds_a_close_pair_of_roots():
+    """
+    r(phi(y)) = (y - a)^2 with a off the grid and u_0 = phi(a + 1e-6): the two
+    roots a +- 1e-6 lie in one grid cell without a sign change; the reference
+    must still be phi(y_t) itself, so Z_0 = 0.
+    """
+    a = 0.3013
+
+    def phi(y):
+        return torch.stack([y, (y - a) ** 2], -1)
+
+    def r(u):
+        return u[..., 1]
+
+    y_t = torch.tensor([a + 1e-6], dtype=torch.float64)
+    u = phi(y_t)
+    out = reset_gain(
+        lambda x: x, r, phi, u, torch.zeros(1, dtype=torch.float64), 1, GRID
+    )
+    assert abs(out["y_star"][0].item() - y_t.item()) < 1e-12
+    assert out["remainder"].abs().max().item() < 1e-12
+    assert abs(out["z"].item()) < 1e-12
+    assert bool(out["several_roots"][0]) and not bool(out["no_root"][0])
+
+
 def test_novelty_on_line():
     states = torch.tensor([[i, 0] for i in range(10)], dtype=torch.float64)
     u = torch.tensor([[2.5, 0], [0, 3], [4, 0]], dtype=torch.float64)

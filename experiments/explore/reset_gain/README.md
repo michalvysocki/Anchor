@@ -54,6 +54,12 @@ Not pre-registered and not part of e03; it imports the code of e03 and of the ea
 - **Shape of $r \circ \varphi$** (seeds 400–409, 0.5–99.5% range of the training y; no Z computed): close to the identity, as the shared one-step term ties $u_1$ to $\varphi(y_{t+1})$ and $r(u_1)$ to $y_{t+1}$; median correlation with y 0.98–1.00 except Hénon CL K = 6 (0.88, range of $r \circ \varphi$ compressed, e.g. [−1.51, 0.70] for seed 400 against data in [−2.13, 1.41]); local extrema per seed: AR(2) C 0–1, AR(2) CL 0–10, Hénon C 3–13, Hénon CL 1–17. Several solutions are therefore mostly close to each other (small ripples around the identity), not far folds of the curve.
 - **Added, descriptive only (the verdict is unchanged):** (1) per k the mean of $|y^* - r(u_k)|$, the distance of the reference observation from the current prediction; (2) Z over the windows with exactly one solution, with their share.
 
+## Measurement run 1 (2026-12-18, failed the correctness check)
+
+- The full run of `measure.py` (commit 27ee24c; 8 jobs × 10 seeds × 8800 windows) stopped at the check $|Z_0| \le 10^{-8}$: max $|Z_0| = 5.4 \cdot 10^{-3}$; nothing was written and no Z for $k \ge 1$ was shown. Checks (a) and (c) passed.
+- Cause: 309 of 704 000 windows (none in AR(2) C) have $y_t$ next to a local extremum of $r \circ \varphi$, where $r(\varphi(y)) = r(u_0)$ has two solutions $5 \cdot 10^{-7}$ to $6 \cdot 10^{-4}$ apart, inside one cell of the 20 001-point grid ($6 \cdot 10^{-4}$); both are missed and a far solution is taken. No finite grid removes this, since the gap can be arbitrarily small.
+- **Deviation:** `reset_gain` also searches the cells around each interior grid point where $|r(\varphi(y)) - r(u_k)|$ has a local minimum without a sign change: the extremum of $r \circ \varphi$ there is found by golden section, and if the sign changes at it, each side is bisected for one solution. The rest of the rule (nearest solution, flags, $y^*$) is unchanged. New test: two solutions $2 \cdot 10^{-6}$ apart inside one cell. On all 704 000 windows at k = 0: max $|Z_0| \le 5.4 \cdot 10^{-14}$; one window keeps a remainder of $2.5 \cdot 10^{-8}$ (a nearly tangential pair, $|y^* - y_t| = 6 \cdot 10^{-10}$). Several extrema inside one cell could still hide solutions; at $k \ge 1$ this cannot be checked.
+
 ## Clarification (2026-12-17, before any result)
 
 Two points of the design left open, settled while writing `measure.py` and before any Z for $k \ge 1$ was seen:
